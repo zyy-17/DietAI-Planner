@@ -142,17 +142,30 @@ function redirectAfterLogin(role) {
 <style scoped>
 .login-page {
   min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   align-items: center;
   justify-content: center;
+  padding: 16px;
+  box-sizing: border-box;
   background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
 }
 .login-card {
-  width: 400px;
-  padding: 40px;
+  width: 100%;
+  max-width: 400px;
+  padding: 36px 34px;
+  box-sizing: border-box;
   background: #fff;
   border-radius: 12px;
   box-shadow: 0 20px 60px rgba(0,0,0,0.15);
+}
+@media (max-width: 480px) {
+  .login-card {
+    padding: 28px 22px;
+  }
+  .title {
+    font-size: 24px;
+  }
 }
 .title {
   text-align: center;

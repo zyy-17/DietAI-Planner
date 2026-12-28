@@ -987,6 +987,12 @@ h1 { font-size: 26px; line-height: 1.25; margin: 0; color: #153d67; }
 .custom-form-tip { font-size: 12px; color: #8ea1af; margin-bottom: 8px; }
 .custom-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; margin-bottom: 10px; align-items: end; }
 .custom-grid-4 { grid-template-columns: repeat(4, 1fr); }
+@media (max-width: 640px) {
+  .quick-btns { grid-template-columns: repeat(2, 1fr); }
+  .ai-data { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .custom-grid-4 { grid-template-columns: repeat(2, 1fr); }
+  .custom-grid { grid-template-columns: 1fr; }
+}
 .cf-field { display: flex; flex-direction: column; gap: 4px; }
 .cf-field > span { font-size: 12px; color: #55738d; }
 .custom-preview { font-size: 12px; color: #8499a8; padding-bottom: 6px; }

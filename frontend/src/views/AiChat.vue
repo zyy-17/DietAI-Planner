@@ -1,8 +1,8 @@
 <template>
   <div class="ai-chat">
     <el-container class="chat-container">
-      <!-- 第一栏：会话列表 -->
-      <el-aside width="220px" class="chat-sidebar">
+      <!-- 第一栏：桌面会话列表 -->
+      <el-aside v-if="!isCompact" width="220px" class="chat-sidebar">
         <div class="sidebar-brand">
           <span class="brand-icon">🤖</span>
           <span class="brand-name">AI饮食助手</span>
@@ -19,6 +19,11 @@
 
       <!-- 第二栏：对话区 -->
       <el-main class="chat-main">
+        <div v-if="isCompact" class="chat-mobile-bar">
+          <el-button size="small" plain @click="sessionsDrawer = true">💬 会话 ({{ sessions.length }})</el-button>
+          <span class="chat-mobile-title">AI 饮食助手</span>
+          <el-button size="small" plain @click="nutritionDrawer = true">📊 今日营养</el-button>
+        </div>
         <div class="messages" ref="messagesRef">
           <!-- 首次进入（新会话）的欢迎卡片 -->
           <div v-if="messages.length === 0 && !thinkingHere" class="welcome">
@@ -92,8 +97,8 @@
         </div>
       </el-main>
 
-      <!-- 第三栏：今日营养数据 -->
-      <el-aside width="240px" class="nutrition-panel">
+      <!-- 第三栏：桌面今日营养数据 -->
+      <el-aside v-if="!isCompact" width="240px" class="nutrition-panel">
         <div class="np-title">今日营养数据</div>
 
         <div class="np-item">
@@ -140,6 +145,60 @@
         <div class="np-goal">今日目标：<b>{{ dietGoalLabel }}</b></div>
       </el-aside>
     </el-container>
+
+    <!-- 窄屏：会话抽屉 -->
+    <el-drawer v-if="isCompact" v-model="sessionsDrawer" direction="ltr" :size="260" title="🤖 历史对话" class="dietai-chat-drawer">
+      <el-button type="primary" class="new-chat-btn" @click="createSession(); sessionsDrawer = false">＋ 新建对话</el-button>
+      <div class="session-list">
+        <div v-for="s in sessions" :key="s.id" class="session-item" :class="{ active: currentSessionId === s.id }">
+          <span class="session-title" @click="loadSession(s.id); sessionsDrawer = false">{{ s.title }}</span>
+          <el-icon class="session-delete" @click.stop="confirmDeleteSession(s.id)"><Delete /></el-icon>
+        </div>
+        <div v-if="sessions.length === 0" class="session-empty">暂无历史对话</div>
+      </div>
+    </el-drawer>
+
+    <!-- 窄屏：今日营养抽屉 -->
+    <el-drawer v-if="isCompact" v-model="nutritionDrawer" direction="rtl" :size="260" title="📊 今日营养数据" class="dietai-chat-drawer">
+      <div class="np-item">
+        <div class="np-label">今日热量</div>
+        <div class="np-value">
+          <b>{{ fmtNum(overview?.totalCalories) }}</b>
+          <span class="np-sep">/</span>{{ fmtNum(overview?.targetCalories) }} kcal
+        </div>
+        <el-progress :percentage="pct(overview?.totalCalories, overview?.targetCalories)"
+          :show-text="false" :stroke-width="8"
+          :color="barColor(overview?.totalCalories, overview?.targetCalories)" />
+      </div>
+      <div class="np-item">
+        <div class="np-label">蛋白质</div>
+        <div class="np-value">
+          <b>{{ fmtNum(overview?.totalProtein) }}</b>
+          <span class="np-sep">/</span>{{ fmtNum(overview?.targetProtein) }} g
+        </div>
+        <el-progress :percentage="pct(overview?.totalProtein, overview?.targetProtein)"
+          :show-text="false" :stroke-width="8" color="#1D9E75" />
+      </div>
+      <div class="np-item">
+        <div class="np-label">碳水</div>
+        <div class="np-value">
+          <b>{{ fmtNum(overview?.totalCarbohydrate) }}</b>
+          <span class="np-sep">/</span>{{ fmtNum(overview?.targetCarbohydrate) }} g
+        </div>
+        <el-progress :percentage="pct(overview?.totalCarbohydrate, overview?.targetCarbohydrate)"
+          :show-text="false" :stroke-width="8" color="#BA7517" />
+      </div>
+      <div class="np-item">
+        <div class="np-label">脂肪</div>
+        <div class="np-value">
+          <b>{{ fmtNum(overview?.totalFat) }}</b>
+          <span class="np-sep">/</span>{{ fmtNum(overview?.targetFat) }} g
+        </div>
+        <el-progress :percentage="pct(overview?.totalFat, overview?.targetFat)"
+          :show-text="false" :stroke-width="8" color="#7F77DD" />
+      </div>
+      <div class="np-goal">今日目标：<b>{{ dietGoalLabel }}</b></div>
+    </el-drawer>
   </div>
 </template>
 
@@ -155,6 +214,19 @@ import { useUserStore } from '../stores/user'
 
 const route = useRoute()
 const userStore = useUserStore()
+
+const isCompact = ref(false)
+const sessionsDrawer = ref(false)
+const nutritionDrawer = ref(false)
+let mql = null
+
+function syncViewport() {
+  isCompact.value = mql ? mql.matches : window.innerWidth <= 1024
+  if (!isCompact.value) {
+    sessionsDrawer.value = false
+    nutritionDrawer.value = false
+  }
+}
 
 // 单入口 AI 饮食助手：所有提问都走同一个模型，并自动携带当前登录用户的数据
 const inputPlaceholder = '输入您的问题...'
@@ -532,6 +604,10 @@ function scrollToBottom() {
 }
 
 onMounted(async () => {
+  mql = window.matchMedia('(max-width: 1024px)')
+  syncViewport()
+  mql.addEventListener?.('change', syncViewport)
+  window.addEventListener('resize', syncViewport)
   await Promise.all([loadSessions(), loadNutrition()])
   const sessionId = route.query.sessionId
   if (sessionId) {
@@ -546,6 +622,8 @@ watch(() => route.query.sessionId, (newId) => {
 })
 
 onUnmounted(() => {
+  mql?.removeEventListener?.('change', syncViewport)
+  window.removeEventListener('resize', syncViewport)
   stopTypewriter()
   stopTimer()
   if (abortController) {
@@ -556,7 +634,57 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
-.chat-container { height: calc(100vh - 70px); }
+.chat-container { height: calc(100vh - 70px); height: calc(100dvh - 70px); }
+
+.chat-mobile-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  background: #fff;
+  border-bottom: 1px solid #e4e7ed;
+  flex-shrink: 0;
+}
+
+.chat-mobile-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: #173f63;
+}
+
+@media (max-width: 1024px) {
+  .chat-container {
+    height: calc(100vh - 56px);
+    height: calc(100dvh - 56px);
+  }
+  .msg-content {
+    max-width: 84%;
+  }
+  .welcome-body {
+    max-width: 96%;
+  }
+}
+
+@media (max-width: 640px) {
+  .quick-actions {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding: 8px 12px 0;
+    -webkit-overflow-scrolling: touch;
+  }
+  .qa-btn {
+    flex-shrink: 0;
+    padding: 6px 11px;
+    font-size: 12px;
+  }
+  .chat-input {
+    padding: 10px 12px;
+  }
+  .messages {
+    padding: 12px;
+  }
+}
 
 /* ============ 第一栏：会话列表 ============ */
 .chat-sidebar { background: #fff; padding: 14px 12px; border-right: 1px solid #e4e7ed; overflow-y: auto; display: flex; flex-direction: column; }
@@ -657,6 +785,8 @@ onUnmounted(() => {
 .nutrition-panel .el-progress-bar__outer { background: #eef2f6; }
 
 html.dark .chat-sidebar { background: #16213e; border-right-color: #2a3a5c; }
+html.dark .chat-mobile-bar { background: #16213e; border-bottom-color: #2a3a5c; }
+html.dark .chat-mobile-title { color: #c8d6e5; }
 html.dark .sidebar-brand { color: #c8d6e5; }
 html.dark .session-item { color: #8ea1af; }
 html.dark .session-item:hover { background: #1e3a5f; }

@@ -406,6 +406,15 @@ onMounted(loadData)
 .custom-form-tip { font-size: 12px; color: #8ea1af; margin-bottom: 8px; }
 .custom-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; margin-bottom: 10px; align-items: end; }
 .custom-grid-4 { grid-template-columns: repeat(4, 1fr); }
+@media (max-width: 768px) {
+  .meal-summary { grid-template-columns: repeat(2, 1fr); }
+  .custom-grid-4 { grid-template-columns: repeat(2, 1fr); }
+  .meal-header { flex-wrap: wrap; gap: 12px; }
+  .add-btn { margin-left: 0; }
+}
+@media (max-width: 480px) {
+  .custom-grid { grid-template-columns: 1fr; }
+}
 .cf-field { display: flex; flex-direction: column; gap: 4px; }
 .cf-field > span { font-size: 12px; color: #55738d; }
 .custom-preview { font-size: 12px; color: #8499a8; padding-bottom: 6px; }

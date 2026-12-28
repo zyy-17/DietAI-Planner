@@ -1,8 +1,11 @@
 <template>
   <div class="app">
     <header class="header">
+      <button v-if="isMobile" type="button" class="mobile-menu-btn" aria-label="打开菜单" @click="mobileNavOpen = true">
+        ☰
+      </button>
       <div class="logo">🌿 <b>智慧膳食</b></div>
-      <nav>
+      <nav v-if="!isMobile">
         <span v-for="m in topMenus" :key="m.key"
           :class="{ active: activeTopModule === m.key }"
           @click="router.push(m.path)">
@@ -12,9 +15,9 @@
       <div class="user-area">
         <el-dropdown @command="handleCommand">
           <span class="user-info">
-            🔔
+            <span class="bell-icon">🔔</span>
             <el-avatar :size="28" :src="userStore.avatarUrl || undefined" :icon="UserFilled" />
-            {{ userStore.username }}
+            <span class="user-label">{{ userStore.username }}</span>
           </span>
           <template #dropdown>
             <el-dropdown-menu>
@@ -28,8 +31,45 @@
       </div>
     </header>
 
+    <!-- 手机/平板端抽屉导航 -->
+    <el-drawer
+      v-if="isMobile"
+      v-model="mobileNavOpen"
+      direction="ltr"
+      :size="260"
+      title="🌿 智慧膳食"
+      class="dietai-nav-drawer"
+    >
+      <div class="drawer-section-title">主模块</div>
+      <div v-for="m in topMenus" :key="m.key"
+        class="side-item"
+        :class="{ selected: activeTopModule === m.key }"
+        @click="navAndClose(m.path)">
+        <span class="side-icon">{{ m.icon }}</span>
+        <span class="side-name">{{ m.name }}</span>
+      </div>
+      <template v-if="currentSideMenus.length > 0">
+        <div class="drawer-section-title">{{ currentModuleTitle }}</div>
+        <div v-for="m in currentSideMenus" :key="m.path"
+          class="side-item"
+          :class="{ selected: isSideActive(m.path) }"
+          @click="navAndClose(m.path)">
+          <span class="side-icon">{{ m.icon }}</span>
+          <span class="side-name">{{ m.name }}</span>
+        </div>
+      </template>
+      <div class="drawer-section-title">更多</div>
+      <div v-for="item in auxLinks" :key="item.path"
+        class="side-item"
+        :class="{ selected: isAuxActive(item.key) }"
+        @click="navAndClose(item.path)">
+        <span class="side-icon">{{ item.icon }}</span>
+        <span class="side-name">{{ item.name }}</span>
+      </div>
+    </el-drawer>
+
     <div class="layout">
-      <aside v-if="!hideSidebar" :class="{ collapsed: sidebarCollapsed }">
+      <aside v-if="!hideSidebar && !isMobile" :class="{ collapsed: sidebarCollapsed }">
         <div class="side-section" v-if="currentSideMenus.length > 0">
           <div v-if="!sidebarCollapsed" class="section-title">{{ currentModuleTitle }}</div>
           <div v-for="m in currentSideMenus" :key="m.path"
@@ -151,6 +191,19 @@ const currentSideMenus = computed(() => sideMenusMap[activeTopModule.value] || [
 const hideSidebar = computed(() => activeTopModule.value === 'chat')
 
 const sidebarCollapsed = ref(false)
+const isMobile = ref(false)
+const mobileNavOpen = ref(false)
+let mql = null
+
+function syncViewport() {
+  isMobile.value = mql ? mql.matches : window.innerWidth <= 900
+  if (!isMobile.value) mobileNavOpen.value = false
+}
+
+function navAndClose(path) {
+  mobileNavOpen.value = false
+  router.push(path)
+}
 
 function isSideActive(path) {
   return route.path === path
@@ -165,6 +218,10 @@ function isAuxActive(key) {
 }
 
 onMounted(async () => {
+  mql = window.matchMedia('(max-width: 900px)')
+  syncViewport()
+  mql.addEventListener?.('change', syncViewport)
+  window.addEventListener('resize', syncViewport)
   if (userStore.token && !userStore.avatarUrl) {
     userStore.fetchProfile()
   }
@@ -179,6 +236,8 @@ onMounted(async () => {
 })
 
 onUnmounted(() => {
+  mql?.removeEventListener?.('change', syncViewport)
+  window.removeEventListener('resize', syncViewport)
   window.removeEventListener('settings-changed', onSettingsChanged)
 })
 
@@ -232,16 +291,41 @@ aside.collapsed .side-item { justify-content: center; padding: 0; }
 .side-bottom { padding: 16px 15px 8px; color: #69beb6; line-height: 1.8; font-size: 12px; }
 .collapse-btn { position: absolute; bottom: 12px; right: 8px; width: 24px; height: 24px; border-radius: 4px; background: #eef2f6; color: #55738d; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 10px; transition: all 0.2s; }
 .collapse-btn:hover { background: #dce4ec; color: #2789ed; }
-.main-content { flex: 1; overflow-y: auto; }
+.main-content { flex: 1; min-width: 0; overflow-y: auto; overflow-x: hidden; }
 
-@media (max-width: 800px) {
-  aside { width: 65px; padding: 10px 6px; }
-  .side-item { justify-content: center; padding: 0; }
-  .side-name { display: none; }
-  .section-title, .side-bottom { display: none; }
-  .logo { width: 100px; }
-  nav span { min-width: 75px; font-size: 12px; }
-  .collapse-btn { display: none; }
+.mobile-menu-btn {
+  border: 1px solid #e2e8f0;
+  background: #f8fafc;
+  color: #244b6b;
+  width: 36px;
+  height: 36px;
+  border-radius: 8px;
+  font-size: 18px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: 10px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.drawer-section-title {
+  font-size: 11.5px;
+  color: #8ea1af;
+  padding: 12px 12px 6px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+}
+
+@media (max-width: 900px) {
+  .header { height: 56px; padding: 0 12px; }
+  .logo { width: auto; font-size: 18px; }
+  .bell-icon { display: none; }
+}
+
+@media (max-width: 600px) {
+  .user-label { display: none; }
 }
 </style>
 

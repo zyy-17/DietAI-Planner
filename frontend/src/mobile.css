@@ -1,0 +1,58 @@
+html, body {
+  overflow-x: hidden;
+  max-width: 100%;
+}
+
+/* 移动端/平板端抽屉容器 */
+.dietai-nav-drawer .el-drawer__body {
+  padding: 14px 12px !important;
+  overflow-y: auto;
+}
+
+.dietai-admin-drawer .el-drawer__body {
+  padding: 0 !important;
+  background: #304156;
+  display: flex;
+  flex-direction: column;
+}
+
+.dietai-chat-drawer .el-drawer__body {
+  padding: 14px 12px !important;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+}
+
+html.dark .dietai-nav-drawer .el-drawer,
+html.dark .dietai-chat-drawer .el-drawer {
+  background: #16213e;
+  color: #c8d6e5;
+}
+
+@media (max-width: 768px) {
+  .el-dialog {
+    width: 94vw !important;
+    max-width: 94vw !important;
+    margin-top: 5vh !important;
+  }
+
+  .el-dialog__body {
+    padding: 14px !important;
+    max-height: 70vh;
+    overflow-y: auto;
+  }
+
+  .el-pagination {
+    flex-wrap: wrap;
+    row-gap: 8px;
+    justify-content: center;
+  }
+
+  .el-table {
+    font-size: 13px;
+  }
+
+  .el-card__body {
+    padding: 14px !important;
+  }
+}
