@@ -3,7 +3,7 @@ import { ElMessage } from 'element-plus'
 import router from '../router'
 
 const api = axios.create({
-  baseURL: '/api',
+  baseURL: `${import.meta.env.BASE_URL}api`,
   timeout: 300000,  // 300秒/5分钟（适配AI模型长时间生成复杂回复）
   headers: {
     'Content-Type': 'application/json'

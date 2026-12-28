@@ -201,7 +201,7 @@ async function loadStructuredPlan() {
   planLoading.value = true
   try {
     const userId = JSON.parse(localStorage.getItem('user') || '{}').id || 1
-    const res = await axios.post('/ai-api/diet-plan/structured', {
+    const res = await axios.post(`${import.meta.env.BASE_URL}ai-api/diet-plan/structured`, {
       user_id: userId,
       remaining_calories: recommendation.value.remainingCalories || 0,
       target_calories: 2000,

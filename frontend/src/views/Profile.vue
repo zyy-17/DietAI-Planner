@@ -187,7 +187,7 @@ const form = reactive({
   avatarUrl: ''
 })
 
-const uploadUrl = '/api/user/avatar'
+const uploadUrl = `${import.meta.env.BASE_URL}api/user/avatar`
 const uploadHeaders = computed(() => ({
   Authorization: `Bearer ${localStorage.getItem('token')}`
 }))
